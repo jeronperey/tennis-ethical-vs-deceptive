@@ -61,32 +61,40 @@ function drawEthical(svg) {
 }
 
 // ---------------------------------------------------------------- DECEPTIVE
-// Every statement and label below is true. The misleading choices are:
-//  1. The x-axis starts at 50% (labelled honestly), so bar LENGTH no longer matches win rate: 56.8% vs 72.3%
+// Every number and label below is true. The misleading choices are:
+//  1. The y-axis starts at 50% (labelled honestly), so bar HEIGHT no longer matches win rate: 56.8% vs 72.3%
 //     looks like a 3x difference instead of 1.3x.
-//  2. A sequential colour ramp piles a second "it gets stronger" cue onto the same variable.
-//  3. A skewed title and a relative-change callout ("27% more likely") that is true but inflates a 15-point gap.
-//  4. Omitted: sample sizes, exclusions, the association-not-cause caution, and any 50% reference line.
+//  2. Cherry-picking: only the smallest and largest ace gaps are shown, hiding the two middle groups and the
+//     fact that the rise nearly stops after 6-9 aces.
+//  3. A sequential colour ramp piles a second "it gets stronger" cue onto the same variable.
+//  4. A skewed title and a relative-change callout ("27% more likely") that is true but inflates a 15-point gap.
+//  5. Omitted: sample sizes, exclusions, the association-not-cause caution, and any 50% reference line.
 function drawDeceptive(svg) {
   const g = frame(svg);
-  const x = d3.scaleLinear([50, 75], [M.left, W - M.right]);
-  const ramp = ["#a9d3c0", "#6fb89a", "#3f9a78", "#1d7a57"];
+  const base = 450, y = d3.scaleLinear([50, 75], [base, 165]), left = 100, width = 130;
+  const picked = [DATA.bins[0], DATA.bins.at(-1)], xs = [170, 390], colors = ["#a9d3c0", "#1d7a57"];
   text(g, 30, 44, "Do aces win matches? Hit more, win more.", { size: 26, weight: 800 });
   text(g, 30, 72, "Share of ATP matches won by the player who hit more aces,", { fill: MUTED });
-  text(g, 30, 92, "grouped by how many more aces they hit. 2015–2024.", { fill: MUTED });
+  text(g, 30, 92, "by how many more aces they hit. 2015–2024.", { fill: MUTED });
   text(g, 30, 112, "An ace is a serve the opponent never touches.", { fill: MUTED });
-  text(g, 30, 140, "Extra aces hit", { size: 13, weight: 700, fill: MUTED });
 
-  DATA.bins.forEach((d, i) => {
-    const y = ROW.top + i * ROW.pitch;
-    text(g, 30, y + 33, LABEL[d.bin], { size: 17, weight: 700 });
-    g.append("rect").attr("x", x(50)).attr("y", y).attr("width", x(d.pct) - x(50)).attr("height", ROW.h).attr("rx", 3).attr("fill", ramp[i]);
-    text(g, x(d.pct) + 10, y + 33, f1(d.pct) + "%", { size: 21, weight: 800 });
+  g.append("line").attr("x1", left).attr("x2", left).attr("y1", y(75)).attr("y2", base).attr("stroke", GRID);
+  g.append("line").attr("x1", left).attr("x2", W - 40).attr("y1", base).attr("y2", base).attr("stroke", GRID);
+  [50, 55, 60, 65, 70, 75].forEach(t => {
+    g.append("line").attr("x1", left - 6).attr("x2", left).attr("y1", y(t)).attr("y2", y(t)).attr("stroke", GRID);
+    text(g, left - 12, y(t) + 4, t + "%", { size: 13, fill: MUTED, anchor: "end" });
   });
-  const end = ROW.top + 3 * ROW.pitch + ROW.h;
-  axis(g, x, [50, 55, 60, 65, 70, 75], end + 16, "Share of matches won by the player with more aces (%)");
+  const mid = (y(75) + base) / 2;
+  text(g, 36, mid, "Share of matches won (%)", { size: 13, fill: MUTED, anchor: "middle" }).attr("transform", `rotate(-90 36 ${mid})`);
 
-  const lo = DATA.bins[0].pct, hi = DATA.bins.at(-1).pct;
+  picked.forEach((d, i) => {
+    g.append("rect").attr("x", xs[i]).attr("y", y(d.pct)).attr("width", width).attr("height", base - y(d.pct)).attr("rx", 3).attr("fill", colors[i]);
+    text(g, xs[i] + width / 2, y(d.pct) - 10, f1(d.pct) + "%", { size: 21, weight: 800, anchor: "middle" });
+    text(g, xs[i] + width / 2, base + 22, LABEL[d.bin], { size: 17, weight: 700, anchor: "middle" });
+  });
+  text(g, 345, base + 42, "Extra aces hit", { size: 13, fill: MUTED, anchor: "middle" });
+
+  const lo = picked[0].pct, hi = picked[1].pct;
   text(g, 30, 514, `With 10+ extra aces, a player is ${Math.round(100 * (hi / lo - 1))}% more likely to win than with 1–2.`, { size: 14, weight: 700 });
   text(g, 30, 532, "More aces, more wins, on every court.", { size: 12, fill: MUTED });
   text(g, 30, 548, "Source: Jeff Sackmann, Tennis Abstract ATP match data, 2015–2024.", { size: 12, fill: MUTED });
