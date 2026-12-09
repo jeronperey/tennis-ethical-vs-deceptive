@@ -29,7 +29,7 @@ for path in sorted(glob.glob(os.path.join(HERE, "data", "raw", "atp_matches_20*.
         if wa == la:                                           # 4. tied ace counts
             audit["tied_aces"] += 1; continue
         rows.append({"year": r["tourney_date"][:4], "surface": r["surface"], "ace_advantage": abs(wa - la),
-                     "higher_ace_player_won": int(wa > la)})   # the winner out-aced the loser
+                     "higher_ace_player_won": int(wa > la), "level": r["tourney_level"]})   # the winner out-aced the loser
 
 for r in rows:
     r["ace_advantage_bin"] = bin_of(r["ace_advantage"])
@@ -47,10 +47,21 @@ with open(os.path.join(out, "audit.csv"), "w", newline="") as f:
     w.writerow(["analyzed", len(rows)])
 print(audit, "analyzed:", len(rows))
 
+# Grand Slam subset (tournament level "G"), used only by the deceptive chart.
+slam = []
+for name, _, _ in BINS:
+    g = [r for r in rows if r["ace_advantage_bin"] == name and r["level"] == "G"]
+    won = sum(r["higher_ace_player_won"] for r in g)
+    slam.append({"bin": name, "won": won, "n": len(g), "pct": round(100 * won / len(g), 2)})
+with open(os.path.join(out, "ace_advantage_win_rates_grand_slams.csv"), "w", newline="") as f:
+    w = csv.writer(f); w.writerow(["ace_advantage_bin", "higher_ace_won", "matches", "win_pct"])
+    w.writerows([s["bin"], s["won"], s["n"], s["pct"]] for s in slam)
+
 # Small JS file so the static charts can load their data without a server (file:// blocks fetch).
 import json
 bins = list(csv.DictReader(open(os.path.join(out, "ace_advantage_win_rates.csv"))))
 payload = {"bins": [{"bin": b["ace_advantage_bin"], "won": int(b["higher_ace_won"]), "n": int(b["matches"]),
                      "pct": float(b["win_pct"])} for b in bins],
+           "slam": slam,
            "audit": {**audit, "analyzed": len(rows)}}
 open(os.path.join(HERE, "data.js"), "w").write("const DATA = " + json.dumps(payload, indent=2) + ";\n")

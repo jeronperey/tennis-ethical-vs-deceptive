@@ -64,15 +64,15 @@ function drawEthical(svg) {
 // Every number and label below is true. The misleading choices are:
 //  1. The y-axis starts at 50% (labelled honestly), so bar HEIGHT no longer matches win rate: 56.8% vs 72.3%
 //     looks like a 3x difference instead of 1.3x.
-//  2. Cherry-picking: only the smallest and largest ace gaps are shown, hiding the two middle groups and the
-//     fact that the rise nearly stops after 6-9 aces.
+//  2. Cherry-picking: only Grand Slam matches are shown (said in a small footnote), where the climb is much
+//     steeper (52.3% to 74.6%) than across all matches (56.8% to 72.3%).
 //  3. A sequential colour ramp piles a second "it gets stronger" cue onto the same variable.
 //  4. A skewed title and a relative-change callout ("27% more likely") that is true but inflates a 15-point gap.
 //  5. Omitted: sample sizes, exclusions, the association-not-cause caution, and any 50% reference line.
 function drawDeceptive(svg) {
   const g = frame(svg);
-  const base = 450, y = d3.scaleLinear([50, 75], [base, 165]), left = 100, width = 130;
-  const picked = [DATA.bins[0], DATA.bins.at(-1)], xs = [170, 390], colors = ["#a9d3c0", "#1d7a57"];
+  const base = 450, y = d3.scaleLinear([50, 75], [base, 165]), left = 100, width = 80;
+  const picked = DATA.slam, xs = [120, 240, 360, 480], colors = ["#a9d3c0", "#6fb89a", "#3f9a78", "#1d7a57"];
   text(g, 30, 44, "Do aces win matches? Hit more, win more.", { size: 26, weight: 800 });
   text(g, 30, 72, "Share of ATP matches won by the player who hit more aces,", { fill: MUTED });
   text(g, 30, 92, "by how many more aces they hit. 2015–2024.", { fill: MUTED });
@@ -94,9 +94,9 @@ function drawDeceptive(svg) {
   });
   text(g, 345, base + 42, "Extra aces hit", { size: 13, fill: MUTED, anchor: "middle" });
 
-  const lo = picked[0].pct, hi = picked[1].pct;
+  const lo = picked[0].pct, hi = picked.at(-1).pct;
   text(g, 30, 514, `With 10+ extra aces, a player is ${Math.round(100 * (hi / lo - 1))}% more likely to win than with 1–2.`, { size: 14, weight: 700 });
-  text(g, 30, 532, "More aces, more wins, on every court.", { size: 12, fill: MUTED });
+  text(g, 30, 532, "Grand Slam matches only.", { size: 11, fill: MUTED });
   text(g, 30, 548, "Source: Jeff Sackmann, Tennis Abstract ATP match data, 2015–2024.", { size: 12, fill: MUTED });
 }
 
